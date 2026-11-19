@@ -1,8 +1,8 @@
 clear; clc; close all;
 
-plt = 0;
-export = 0;
-save_data = 0;
+plt = 1;          % make the figures
+export = 1;       % write the .tex files
+save_data = 0;    % keep 0: do not overwrite the existing .mat map files
 
 %% Init parameters
 params.p      = 2;       % pole pairs
@@ -49,6 +49,7 @@ PSIS2 = PSID.^2 + PSIQ.^2;
 T     = 1.5*params.p*(PSID.*IQ - PSIQ.*ID);               % torque map [Nm]
 
 ix = 1:20:N;
+ix8 = 1:8:N;                            % 41x41 points for the PSID/PSIQ exports (full 321x321 is too big for LaTeX)
 
 %% Plots
 if plt == 1
@@ -62,7 +63,8 @@ if plt == 1
     view(40,30); 
     grid on;
     if export == 1
-        matlab2tikz('Ldd_plot.tex', 'standalone', true);
+        o = m2t_opts();
+        matlab2tikz('Ldd_plot.tex', o{:});
     end
 
     figure('Name','Differential Inductance L_{qq}','Color','w');
@@ -75,7 +77,8 @@ if plt == 1
     view(40,30); 
     grid on;
     if export == 1
-        matlab2tikz('Lqq_plot.tex', 'standalone', true);
+        o = m2t_opts();
+        matlab2tikz('Lqq_plot.tex', o{:});
     end
 
     figure('Name','Differential Inductance L_{dq}','Color','w');
@@ -88,11 +91,12 @@ if plt == 1
     view(40,30); 
     grid on;
     if export == 1
-        matlab2tikz('Ldq_plot.tex', 'standalone', true);
+        o = m2t_opts();
+        matlab2tikz('Ldq_plot.tex', o{:});
     end
 
     figure('Name','Flux Linkage \psi_d','Color','w');
-    surf(ID, IQ, PSID, 'EdgeColor','none'); 
+    surf(ID(ix8,ix8), IQ(ix8,ix8), PSID(ix8,ix8), 'EdgeColor','none'); 
     colormap(hot); 
     colorbar;
     xlabel('i_d [A]'); 
@@ -101,11 +105,12 @@ if plt == 1
     view(40,30); 
     grid on;
     if export == 1
-        matlab2tikz('PSID_plot.tex', 'standalone', true);
+        o = m2t_opts();
+        matlab2tikz('PSID_plot.tex', o{:});
     end
 
     figure('Name','Flux Linkage \psi_q','Color','w');
-    surf(ID, IQ, PSIQ, 'EdgeColor','none'); 
+    surf(ID(ix8,ix8), IQ(ix8,ix8), PSIQ(ix8,ix8), 'EdgeColor','none'); 
     colormap(hot); 
     colorbar;
     xlabel('i_d [A]'); 
@@ -114,7 +119,8 @@ if plt == 1
     view(40,30); 
     grid on;
     if export == 1
-        matlab2tikz('PSIQ_plot.tex', 'standalone', true);
+        o = m2t_opts();
+        matlab2tikz('PSIQ_plot.tex', o{:});
     end
 end
 
@@ -168,4 +174,16 @@ function save_motor_maps(filename_1, filename_2, ID, IQ, LDD, LQQ, LDQ, PSID, PS
          'map_LDD_sample', 'map_LQQ_sample', 'map_LDQ_sample', ...
          'map_PSID_sample', 'map_PSIQ_sample', ...
          'params', '-v7.3');
+end
+
+%% Local function: matlab2tikz options
+% The plots are exported at their natural size with LARGE fonts. On the slide they
+% are scaled down uniformly (\includestandalone[height=...]), which brings the
+% text to about the slide text size and keeps the proportions of the 3D plots.
+function c = m2t_opts()
+    c = {'standalone', true, ...
+         'extraAxisOptions', {'tick label style={font=\Large}', ...
+                              'label style={font=\huge}', ...
+                              'legend style={font=\Large}', ...
+                              'colorbar style={yticklabel style={font=\Large}}'}};
 end

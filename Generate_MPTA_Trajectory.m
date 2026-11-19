@@ -14,6 +14,7 @@ Imax   = 15;                  % current limit (amplitude) [A]
 Imap   = 16;                  % maps cover +-Imap A
 p      = params.p;
 plttrq = 1;
+
 %% Unpack
 id_s   = map_PSID_sample(1, :, 1);
 iq_s   = map_PSID_sample(:, 1, 2);
@@ -38,37 +39,32 @@ if save_lut
 end
 
 %% Fine grid of torque for plotting
-id_f = linspace(-Imap, Imap, 321);
-iq_f = linspace(-Imap, Imap, 321);
+id_f = linspace(-Imap, Imap, 81);     % coarse enough for smooth contours, small .tex export
+iq_f = linspace(-Imap, Imap, 81);
 [IDf, IQf] = meshgrid(id_f, iq_f);
 PDf = interp2(id_s, iq_s, PSID_s, IDf, IQf, 'spline');
 PQf = interp2(id_s, iq_s, PSIQ_s, IDf, IQf, 'spline');
 Tf  = 1.5*p*(PDf.*IQf - PQf.*IDf);
 
 %% Plot dq currents with clean torque contours and accurate legend
-figure('Name','MTPA and Torque Contours','Color','w'); 
+figure('Name','MTPA and Torque Contours','Color','w');
 hold on; grid on; box on;
-
 [C, h_c] = contour(IDf, IQf, Tf, 15, 'Color', [0.6 0.6 0.6], 'LineWidth', 1);
-
 h_dummy = plot(nan, nan, 'Color', [0.6 0.6 0.6], 'LineWidth', 1);
-
 thc = linspace(0, 2*pi, 400);
-
 h_imax = plot(Imax*cos(thc), Imax*sin(thc), 'Color', [0 0.45 0.74], 'LineWidth', 2);
-
 h_mtpa = plot(R.id, R.iq, 'Color', [0.85 0.33 0.1], 'LineWidth', 2.5);
-
-axis equal; 
-xlim([-Imap Imap]); 
+axis equal;
+xlim([-Imap Imap]);
 ylim([-Imap Imap]);
-xlabel('i_d [A]'); 
+xlabel('i_d [A]');
 ylabel('i_q [A]');
 legend([h_dummy, h_imax, h_mtpa], ...
        {'Torque Contours', sprintf('I_{max} Limit (%d A)', Imax), 'MTPA Trajectory'}, ...
        'Location', 'northeastoutside');
 if export == 1
-    matlab2tikz('dq_currents_plot.tex', 'standalone', true);
+    o = m2t_opts();
+    matlab2tikz('dq_currents_plot.tex', o{:});
 end
 
 %% Local function: brute-force MTPA search on interpolated maps
@@ -80,6 +76,8 @@ function R = mtpa_search(id_g, iq_g, PSID, PSIQ, p, Imax, N_is, N_beta, plttrq, 
     PD = interp2(id_g, iq_g, PSID, ID_q, IQ_q, 'spline');
     PQ = interp2(id_g, iq_g, PSIQ, ID_q, IQ_q, 'spline');
     Tq = 1.5*p*(PD.*IQ_q - PQ.*ID_q);
+
+    % Maximum positive torque per current amplitude
     [Tm, kb] = max(Tq, [], 2);
     lin = sub2ind(size(Tq), (1:N_is)', kb);
     R.is   = is_vec;
@@ -91,22 +89,40 @@ function R = mtpa_search(id_g, iq_g, PSID, PSIQ, p, Imax, N_is, N_beta, plttrq, 
     R.psis = hypot(R.psid, R.psiq);
     R.beta = atan2d(R.iq, R.id);
     R.kt   = Tm ./ is_vec;
+
     if plttrq == 1
         figure('Name','Electromagnetic Torque Map','Color','w');
-        surf(ID_q, IQ_q, Tq, 'EdgeColor','none'); 
+        % Decimated copy for plotting/export: the full polar grid has
+        % N_is*N_beta = 720,100 points, which matlab2tikz writes as a ~37 MB
+        % table and LaTeX cannot compile ("TeX capacity exceeded").
+        ir = round(linspace(1, N_is,   21));    % 21 amplitudes
+        ic = round(linspace(1, N_beta, 121));   % 121 angles (3 deg)
+        surf(ID_q(ir,ic), IQ_q(ir,ic), Tq(ir,ic), 'EdgeColor','none');
         colormap(hot);
         colorbar;
         hold on;
-        
-        % 2. Thin black dashed line on top for contrast against light areas
+        % MTPA curve on top of the torque surface
         plot3(R.id, R.iq, R.T, 'Color', [0.8 0 0.8], 'LineWidth', 3);
-        xlabel('i_d [A]'); 
-        ylabel('i_q [A]'); 
+        xlabel('i_d [A]');
+        ylabel('i_q [A]');
         zlabel('Torque [Nm]');
-        view(40,30); 
+        view(40,30);
         grid on;
         if export == 1
-            matlab2tikz('Torque_map.tex', 'standalone', true);
+            o = m2t_opts();
+            matlab2tikz('Torque_map.tex', o{:});
         end
     end
+end
+
+%% Local function: matlab2tikz options
+% The plots are exported at their natural size with LARGE fonts. On the slide they
+% are scaled down uniformly (\includestandalone[height=...]), which brings the
+% text to about the slide text size and keeps the proportions of the 3D plots.
+function c = m2t_opts()
+    c = {'standalone', true, ...
+         'extraAxisOptions', {'tick label style={font=\Large}', ...
+                              'label style={font=\huge}', ...
+                              'legend style={font=\Large}', ...
+                              'colorbar style={yticklabel style={font=\Large}}'}};
 end
