@@ -9,7 +9,7 @@ G_dB    = 20*log10(abs(G));
 G_deg = unwrap(angle(G)) * 180/pi;
 
 %% PI Control Design
-f_c = 500;
+f_c = 50;
 w_c = 2*pi*f_c;
 phi_pm = 60;
 phi_c = 180 + phi_pm;
