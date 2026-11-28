@@ -9,11 +9,13 @@ params.tau_s  = params.L_s/params.R_s;      % stator time constant [s]
 params.p      = 3;                          % pole pair number [1]
 params.J_m    = 5.0e-3;                     % moment of inertia of the rotor [kg m^2]
 params.C_W    = 0*1.0e-3;                   % friction coefficient [N m s]
-params.U_dc   = 600;                        % DC-link voltage [V]
-params.L_dd   = params.L_s;      
+params.L_dd   = params.L_s;
 params.L_qq   = params.L_s;
 params.L_dq   = 0;
 params.L_qd   = 0;
+
+%% INVERTER
+params.Udc    = 560;                        % DC-link voltage [V] (rectified 400 V grid: sqrt(2)*400 = 566 V)
 
 %% EXPORT STRUCT
 outFile = fullfile(fileparts(mfilename('fullpath')), 'Parameters.mat');
